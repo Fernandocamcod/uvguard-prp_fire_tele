@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>UV Guard Pro | Dashboard Premium Neon</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(ellipse at 20% 30%, #0a0f1e, #03050b);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Fondo con patrón sutil */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Header premium */
+        .header {
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        .header h1 {
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff, #0ff, #f0f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+        .header .sub {
+            color: #8bb9fe;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            border-top: 1px solid rgba(0, 255, 255, 0.3);
+            display: inline-block;
+            padding-top: 8px;
+        }
+
+        /* Grid responsivo */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.8rem;
+        }
+
+        /* Tarjeta universal con efecto glassmorfismo + neón */
+        .card {
+            background: rgba(12, 20, 35, 0.6);
+            backdrop-filter: blur(14px);
+            border-radius: 3rem;
+            padding: 1.8rem 1.2rem;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(0, 255, 255, 0.2);
+            transition: all 0.25s ease;
+        }
+        .card:hover {
+            transform: translateY(-6px);
+            border-color: #0ff;
+            box-shadow: 0 0 28px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Colores de borde superior según tipo */
+        .card-uv { border-top: 5px solid #0ff; }
+        .card-temp { border-top: 5px solid #ff3b6f; }
+        .card-hum { border-top: 5px solid #b2ff5a; }
+        .card-rec { border-top: 5px solid #ffaa33; }
+
+        .card-icon {
+            font-size: 3.2rem;
+            margin-bottom: 0.6rem;
+            filter: drop-shadow(0 0 6px currentColor);
+        }
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #fff, #aaf);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+        .value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-shadow: 0 0 10px currentColor;
+            margin: 0.5rem 0;
+            line-height: 1;
+        }
+        .uv-value { color: #0ff; }
+        .temp-value { color: #ff6b8b; }
+        .hum-value { color: #b3ff66; }
+        .unit {
+            font-size: 1.3rem;
+            color: #ccddee;
+            font-weight: 500;
+        }
+        .risk-level {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 0.4rem 1rem;
+            border-radius: 60px;
+            background: rgba(0, 0, 0, 0.5);
+            display: inline-block;
+            margin-top: 0.6rem;
+            backdrop-filter: blur(4px);
+        }
+        .rec-text {
+            font-size: 1.1rem;
+            color: #ffe5b4;
+            margin: 1rem 0;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .subtext {
+            font-size: 0.9rem;
+            color: #aaccff;
+            margin-top: 0.8rem;
+        }
+
+        /* Recomendaciones extra */
+        .badge {
+            background: rgba(0, 255, 255, 0.15);
+            border-radius: 40px;
+            padding: 0.3rem 0.9rem;
+            font-size: 0.8rem;
+            color: #0ff;
+            display: inline-block;
+            margin-top: 0.8rem;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #8aa0c0;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 1rem;
+            border-radius: 50px;
+            backdrop-filter: blur(4px);
+            margin-top: 1rem;
+        }
+        .footer span {
+            color: #0ff;
+            font-weight: 600;
+        }
+
+        /* Skeleton loader */
+        .skeleton {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            height: 60px;
+            width: 80%;
+            margin: 0 auto;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+            100% { opacity: 0.4; }
+        }
+
+        @media (max-width: 680px) {
+            body { padding: 1rem; }
+            .value { font-size: 2.5rem; }
+            .card-title { font-size: 1.2rem; }
+            .rec-text { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <h1>🌤️ UV GUARD PRO</h1>
+        <div class="sub">SANGOLQUI · RUMIÑAHUI</div>
+    </div>
+
+    <div class="grid">
+        <!-- Tarjeta UV -->
+        <div class="card card-uv">
+            <div class="card-icon">☀️</div>
+            <div class="card-title">ÍNDICE UV</div>
+            <div class="value uv-value" id="uvValue">--</div>
+            <div class="risk-level" id="riskLevel">---</div>
+            <div class="badge" id="uvRecommendation">Protección solar recomendada</div>
+        </div>
+
+        <!-- Tarjeta Temperatura -->
+        <div class="card card-temp">
+            <div class="card-icon">🌡️</div>
+            <div class="card-title">TEMPERATURA</div>
+            <div class="value temp-value" id="tempValue">--</div>
+            <div class="unit">°C</div>
+            <div class="subtext" id="tempDesc">---</div>
+        </div>
+
+        <!-- Tarjeta Humedad -->
+        <div class="card card-hum">
+            <div class="card-icon">💧</div>
+            <div class="card-title">HUMEDAD</div>
+            <div class="value hum-value" id="humValue">--</div>
+            <div class="unit">%</div>
+            <div class="subtext" id="humDesc">---</div>
+        </div>
+
+        <!-- Tarjeta de Recomendaciones UV + consejos climáticos -->
+        <div class="card card-rec">
+            <div class="card-icon">🛡️</div>
+            <div class="card-title">RECOMENDACIONES</div>
+            <div class="rec-text" id="protectorText">--</div>
+            <div class="rec-text" id="healthAdvice">--</div>
+            <div class="badge" id="extraTip">💡 Consejo adicional</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        ⚡ Datos en tiempo real desde Firebase · Última actualización: <span id="timestamp">--:--:--</span>
+    </div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // CONFIGURACIÓN DE FIREBASE (REEMPLAZA CON TUS DATOS REALES)
+    // --------------------------------------------------------------
+    const firebaseConfig = {
+        apiKey: "AIzaSyCs8XqwbTwxwwb73p4yTs_IL1I4R5ADxGk",
+        authDomain: "uv-guard-pro.firebaseapp.com",
+        databaseURL: "https://uv-guard-pro-default-rtdb.firebaseio.com",
+        projectId: "uv-guard-pro",
+        storageBucket: "uv-guard-pro.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123456789:web:abcdef"
+    };
+
+    // Inicializar Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const sensorRef = database.ref('/sensor');
+
+    // Funciones de ayuda para recomendaciones (igual que en el ESP)
+    function getRiskLevel(uv) {
+        if (uv <= 2) return { text: "🟢 BAJO", color: "#2ecc71", protector: "FPS 15-30 (c/4h)", advice: "Sin protección especial, disfruta al aire libre." };
+        if (uv <= 5) return { text: "🟡 MODERADO", color: "#f1c40f", protector: "FPS 30-50 (c/2-3h)", advice: "Usa gorra y gafas de sol." };
+        if (uv <= 7) return { text: "🟠 ALTO", color: "#e67e22", protector: "FPS 50+ (c/1-2h)", advice: "Busca sombra entre 10am y 4pm." };
+        return { text: "🔴 EXTREMO", color: "#e74c3c", protector: "FPS 100+ (c/45min)", advice: "Evita exposición solar directa." };
+    }
+
+    function getTempDescription(temp) {
+        if (temp < 15) return "❄️ Sensación fría";
+        if (temp <= 25) return "🌤️ Temperatura agradable";
+        if (temp <= 30) return "☀️ Ambiente cálido";
+        return "🔥 Calor intenso, mantente hidratado";
+    }
+
+    function getHumDescription(hum) {
+        if (hum < 30) return "🌵 Ambiente seco, bebe agua";
+        if (hum <= 60) return "💚 Confortable";
+        return "💨 Sensación húmeda";
+    }
+
+    function getExtraTip(uv, temp) {
+        if (uv > 7 && temp > 30) return "🚫 Riesgo alto + calor extremo → evita salidas al mediodía.";
+        if (uv > 5) return "🧴 Reaplica protector solar cada 2 horas.";
+        if (temp > 28) return "💧 Bebe agua frecuentemente.";
+        return "👒 Disfruta del día con precaución.";
+    }
+
+    // Actualizar toda la interfaz
+    function updateUI(data) {
+        if (!data) return;
+
+        // UV
+        let uv = data.uv;
+        if (uv !== undefined && uv !== null) {
+            document.getElementById('uvValue').innerText = uv;
+            let risk = getRiskLevel(uv);
+            document.getElementById('riskLevel').innerHTML = risk.text;
+            document.getElementById('riskLevel').style.color = risk.color;
+            document.getElementById('uvRecommendation').innerHTML = `🧴 ${risk.protector}`;
+            document.getElementById('protectorText').innerHTML = `🧴 ${risk.protector}`;
+            document.getElementById('healthAdvice').innerHTML = `💡 ${risk.advice}`;
+            let extra = getExtraTip(uv, data.temperatura || 0);
+            document.getElementById('extraTip').innerHTML = `💡 ${extra}`;
+        }
+
+        // Temperatura
+        let temp = data.temperatura;
+        if (temp !== undefined && temp !== null) {
+            document.getElementById('tempValue').innerHTML = temp.toFixed(1);
+            document.getElementById('tempDesc').innerHTML = getTempDescription(temp);
+        }
+
+        // Humedad
+        let hum = data.humedad;
+        if (hum !== undefined && hum !== null) {
+            document.getElementById('humValue').innerHTML = Math.round(hum);
+            document.getElementById('humDesc').innerHTML = getHumDescription(hum);
+        }
+
+        // Timestamp
+        const now = new Date();
+        document.getElementById('timestamp').innerText = now.toLocaleTimeString();
+    }
+
+    // Escuchar cambios en tiempo real
+    sensorRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            updateUI(data);
+        } else {
+            console.warn("No hay datos en el nodo /sensor aún");
+            document.querySelectorAll('.value').forEach(el => el.innerText = '--');
+            document.getElementById('riskLevel').innerHTML = '---';
+            document.getElementById('protectorText').innerHTML = 'Esperando datos del ESP...';
+        }
+    }, (error) => {
+        console.error("Error de Firebase:", error);
+        document.body.innerHTML += `<div style="color:red; text-align:center;">⚠️ Error de conexión con Firebase. Revisa tu configuración.</div>`;
+    });
+
+    // Opcional: cargar datos inmediatamente (para evitar el pequeño delay)
+    sensorRef.once('value').then(snapshot => {
+        if (snapshot.val()) updateUI(snapshot.val());
+    });
+</script>
+</body>
+</html>
